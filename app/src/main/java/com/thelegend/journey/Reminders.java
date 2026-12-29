@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import java.text.SimpleDateFormat;
@@ -23,6 +24,7 @@ import org.json.JSONObject;
 /** 提醒存在手机里，用手机自己的闹钟响：锁屏、没有网络也会响 */
 final class Reminders {
     static final String CHANNEL = "reminders", TEST = "test";
+    private static PowerManager.WakeLock light;
 
     private static PendingIntent pi(Context c, String key) {
         Intent i = new Intent(c, ReminderReceiver.class).setAction("com.thelegend.journey.RING").setData(Uri.fromParts("wj", key, null)).putExtra("key", key);
@@ -65,7 +67,11 @@ final class Reminders {
 
     /** 每个提醒只响一次；名单里已经没有的不响 */
     static synchronized void ring(Context c, String key) {
-        if (key.equals(TEST)) { show(c, key, "温馨提醒🥰", "测试成功，手机收得到提醒"); return; }
+        if (key.equals(TEST)) {
+            long late = Math.max(0, (System.currentTimeMillis() - Store.p(c).getLong("testAt", System.currentTimeMillis())) / 1000);
+            show(c, key, "温馨提醒🥰", "测试成功，" + (late < 5 ? "准时响" : "手机迟了 " + late + " 秒才响"));
+            return;
+        }
         Set<String> rung = Store.set(c, "rung");
         if (rung.contains(key)) return;
         try {
@@ -103,6 +109,14 @@ final class Reminders {
             .setContentTitle(title).setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setDefaults(NotificationCompat.DEFAULT_ALL).setAutoCancel(true).setContentIntent(tap);
-        try { NotificationManagerCompat.from(c).notify(key, 1, b.build()); } catch (SecurityException ignored) { }
+        try { NotificationManagerCompat.from(c).notify(key, 1, b.build()); wake(c); } catch (SecurityException ignored) { }
+    }
+
+    /** 锁屏时把屏幕亮起来几秒，让人看到通知（不会解锁） */
+    @SuppressWarnings("deprecation")
+    private static void wake(Context c) {
+        PowerManager pm = c.getSystemService(PowerManager.class);
+        if (pm.isInteractive() || !NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+        try { (light = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "journey:ring")).acquire(6000); } catch (RuntimeException ignored) { }
     }
 }

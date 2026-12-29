@@ -134,7 +134,9 @@ public class MainActivity extends Activity {
     private boolean allowed() { return NotificationManagerCompat.from(this).areNotificationsEnabled(); }
 
     private void test(int sec) {
-        Reminders.alarm(this, Reminders.TEST, System.currentTimeMillis() + sec * 1000L);
+        long at = System.currentTimeMillis() + sec * 1000L;
+        Store.p(this).edit().putLong("testAt", at).apply();
+        Reminders.alarm(this, Reminders.TEST, at);
         Toast.makeText(this, sec + " 秒后会响，可以先锁屏", Toast.LENGTH_LONG).show();
     }
 
