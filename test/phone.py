@@ -1,14 +1,14 @@
 """在模拟手机上测试提醒：假服务器、假资料"""
 import json, os, re, subprocess, threading, time, datetime as dt
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-P = 'com.thelegend.journey'; T = 'A' * 32; items = []; seen = []; code = 200; bad = []
+P = 'com.thelegend.journey'; T = 'A' * 32; items = []; seen = []; code = 200; bad = []; pages = []
 MY = dt.timezone(dt.timedelta(hours=8)); os.makedirs('screens', exist_ok=True)
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         if self.path.startswith('/api/upcoming'):
             seen.append(dict(self.headers)); b = json.dumps({'items': items}).encode(); c = code; t = 'application/json'
-        else: b = b'<meta charset=utf-8><h1>FAKE PAGE</h1><script>document.title=location.hash;if(location.search=="?try")WJApp.demo(8,"DT","DEMOBODY")</script>'; c = 200; t = 'text/html'
+        else: pages.append(self.path); b = b'<meta charset=utf-8><h1>FAKE PAGE</h1><script>document.title=location.hash;if(location.search=="?try")WJApp.demo(8,"DT","DEMOBODY")</script>'; c = 200; t = 'text/html'
         self.send_response(c); self.send_header('content-type', t); self.send_header('content-length', str(len(b))); self.end_headers(); self.wfile.write(b)
 threading.Thread(target=ThreadingHTTPServer(('0.0.0.0', 8899), H).serve_forever, daemon=True).start()
 def adb(*a): return subprocess.run(['adb', 'shell', *a], capture_output=True, text=True).stdout
@@ -48,5 +48,6 @@ adb('input', 'keyevent', '3'); time.sleep(1); adb('am', 'start', '-n', P + '/.Ma
 adb('am', 'force-stop', P); items.append(item('adp', 70000, 'BOOT')); adb('am', 'start', '-W', '-n', P + '/.MainActivity'); time.sleep(6); ok('记住自己的单', len([s for s in seen if s.get('Authorization') == 'Bearer ' + T]) > 3)
 ok('闹钟在手机里', len(re.findall(r'com\.thelegend\.journey\.RING', adb('dumpsys', 'alarm'))) >= 2)
 code = 401; adb('input', 'keyevent', '3'); time.sleep(1); adb('am', 'start', '-n', P + '/.MainActivity'); time.sleep(8); adb('input', 'keyevent', '3'); time.sleep(70); ok('换了链接就不再响', not has('BOOT'), notes())
-adb('am', 'start', '-n', P + '/.MainActivity', '-a', 'android.intent.action.VIEW', '-d', 'http://10.0.2.2:8899/?try'); time.sleep(3); adb('input', 'keyevent', '26'); ok('测试版的真文字，锁屏也响', wait(lambda: has('DEMOBODY'), 40), notes())
+code = 200; link(); adb('am', 'start', '-n', P + '/.MainActivity', '-a', 'android.intent.action.VIEW', '-d', 'http://10.0.2.2:8899/?try'); time.sleep(3); adb('input', 'keyevent', '26'); ok('测试版的真文字，锁屏也响', wait(lambda: has('DEMOBODY'), 40), notes())
+adb('input', 'keyevent', '224'); adb('wm', 'dismiss-keyguard'); time.sleep(2); n = len(pages); adb('input', 'keyevent', '4'); ok('测试版按返回，回到自己的单', wait(lambda: any('app=' in p for p in pages[n:]), 10), pages[-3:]); ok('长按图标有测试版', bool(re.search(r'id=try\b', adb('dumpsys', 'shortcut'))))
 print('失败：', bad); raise SystemExit(bool(bad))

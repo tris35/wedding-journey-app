@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按 App 图标 →「测试版」 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="try" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/try_name">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.thelegend.journey" android:targetClass="com.thelegend.journey.MainActivity"
+            android:data="https://wedding-journey.dingdong-family.workers.dev/?try" />
+    </shortcut>
+</shortcuts>

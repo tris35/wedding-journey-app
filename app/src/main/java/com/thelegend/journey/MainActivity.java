@@ -184,6 +184,9 @@ public class MainActivity extends Activity {
     }
 
     private void leave() {
+        // 从测试版按返回，回到自己的单
+        String u = web.getUrl();
+        if (web.getVisibility() == View.VISIBLE && u != null && u.startsWith(BuildConfig.BASE + "/?try") && !Store.token(this).isEmpty()) { openMine(); return; }
         long t = System.currentTimeMillis();
         if (t - back < 2000) { moveTaskToBack(true); return; }
         back = t;
