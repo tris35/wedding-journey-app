@@ -8,7 +8,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith('/api/upcoming'):
             seen.append(dict(self.headers)); b = json.dumps({'items': items}).encode(); c = code; t = 'application/json'
-        else: b = b'<meta charset=utf-8><h1>FAKE PAGE</h1><script>document.title=location.hash;if(location.search=='?try')WJApp.demo(8,'DT','DEMOBODY')</script>'; c = 200; t = 'text/html'
+        else: b = b'<meta charset=utf-8><h1>FAKE PAGE</h1><script>document.title=location.hash;if(location.search=="?try")WJApp.demo(8,"DT","DEMOBODY")</script>'; c = 200; t = 'text/html'
         self.send_response(c); self.send_header('content-type', t); self.send_header('content-length', str(len(b))); self.end_headers(); self.wfile.write(b)
 threading.Thread(target=ThreadingHTTPServer(('0.0.0.0', 8899), H).serve_forever, daemon=True).start()
 def adb(*a): return subprocess.run(['adb', 'shell', *a], capture_output=True, text=True).stdout
