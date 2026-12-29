@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
             if (t == null) Toast.makeText(this, "链接不对，请跟顾问拿新的", Toast.LENGTH_LONG).show();
             else use(t);
         });
-        findViewById(R.id.test).setOnClickListener(v -> { if (allowed()) whenAwake(() -> test(10)); else ask(); });
+        findViewById(R.id.test).setOnClickListener(v -> { if (allowed()) whenAwake(() -> test(60)); else ask(); });
         if (b == null) handle(getIntent()); else openMine();
     }
 
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
     private void test(int sec) {
         long at = System.currentTimeMillis() + sec * 1000L;
         ringAt(Reminders.TEST, at);
-        Toast.makeText(this, sec + " 秒后会响，可以先锁屏", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, (sec == 60 ? "1 分钟" : sec + " 秒") + "后会响，请锁屏", Toast.LENGTH_LONG).show();
     }
 
     private void ask() {

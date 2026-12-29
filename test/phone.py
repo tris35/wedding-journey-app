@@ -35,7 +35,7 @@ def result(): adb('uiautomator', 'dump', '/sdcard/u.xml'); return '测试结果'
 subprocess.run(['adb', 'install', '-r', 'app/build/outputs/apk/debug/app-debug.apk'], check=True)
 adb('pm', 'grant', P, 'android.permission.POST_NOTIFICATIONS'); adb('dumpsys', 'deviceidle', 'whitelist', '+' + P)
 adb('am', 'start', '-W', '-n', P + '/.MainActivity'); time.sleep(3); shot('1-start')
-ok('测试按钮', tap('10 秒后')); adb('input', 'keyevent', '26'); time.sleep(3); off = 'mWakefulness=Awake' not in adb('dumpsys', 'power'); ok('锁屏 10 秒后响', wait(lambda: has('测试成功'), 30), notes()); ok('响的时候屏幕亮起来', off and wait(lambda: 'mWakefulness=Awake' in adb('dumpsys', 'power'), 4), off)
+ok('测试按钮', tap('1 分钟后')); adb('input', 'keyevent', '26'); time.sleep(3); off = 'mWakefulness=Awake' not in adb('dumpsys', 'power'); ok('锁屏 1 分钟后响', wait(lambda: has('测试成功'), 80), notes()); ok('响的时候屏幕亮起来', off and wait(lambda: 'mWakefulness=Awake' in adb('dumpsys', 'power'), 4), off)
 adb('input', 'keyevent', '224'); time.sleep(1); shot('2-lock'); adb('wm', 'dismiss-keyguard'); ok('测试结果写准时、锁屏时', wait(lambda: result(), 12) and '准时响了（锁屏时）' in adb('cat', '/sdcard/u.xml'), adb('cat', '/sdcard/u.xml')[-900:]); print(re.findall(r'闹钟：[^"]*', adb('cat', '/sdcard/u.xml'))); tap('知道了', '')
 items[:] = [item('shoot', 45000, 'ONE'), item('pick', 60000, 'CANCELME'), item('style', 9e8, 'FAR')]
 link(); shot('3-page'); ok('用链接进去就同步', wait(lambda: seen, 30)); ok('带了自己的钥匙', seen and seen[0].get('Authorization') == 'Bearer ' + T and seen[0].get('X-Ok') == '1')
