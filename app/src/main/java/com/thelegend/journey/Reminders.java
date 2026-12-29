@@ -110,7 +110,8 @@ final class Reminders {
             .setContentTitle(title).setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setDefaults(NotificationCompat.DEFAULT_ALL).setAutoCancel(true).setContentIntent(tap);
-        try { NotificationManagerCompat.from(c).notify(key, 1, b.build()); wake(c); } catch (SecurityException ignored) { }
+        // 测试的每次都是新的一条
+        try { NotificationManagerCompat.from(c).notify(key, key.equals(TEST) || key.equals(DEMO) ? (int) (System.currentTimeMillis() / 1000) : 1, b.build()); wake(c); } catch (SecurityException ignored) { }
     }
 
     /** 锁屏时把屏幕亮起来几秒，让人看到通知（不会解锁） */

@@ -50,4 +50,7 @@ ok('闹钟在手机里', len(re.findall(r'com\.thelegend\.journey\.RING', adb('d
 code = 401; adb('input', 'keyevent', '3'); time.sleep(1); adb('am', 'start', '-n', P + '/.MainActivity'); time.sleep(8); adb('input', 'keyevent', '3'); time.sleep(70); ok('换了链接就不再响', not has('BOOT'), notes())
 code = 200; link(); adb('am', 'start', '-n', P + '/.MainActivity', '-a', 'android.intent.action.VIEW', '-d', 'http://10.0.2.2:8899/?try'); time.sleep(3); adb('input', 'keyevent', '26'); ok('测试版的真文字，锁屏也响', wait(lambda: has('DEMOBODY'), 40), notes())
 adb('input', 'keyevent', '224'); adb('wm', 'dismiss-keyguard'); time.sleep(2); n = len(pages); adb('input', 'keyevent', '4'); ok('测试版按返回，回到自己的单', wait(lambda: any('app=' in p for p in pages[n:]), 10), pages[-3:]); ok('长按图标有测试版', bool(re.search(r'id=try\b', adb('dumpsys', 'shortcut'))))
+adb('dumpsys', 'deviceidle', 'whitelist', '-' + P); n = has('DEMOBODY'); adb('am', 'start', '-n', P + '/.MainActivity', '-a', 'android.intent.action.VIEW', '-d', 'http://10.0.2.2:8899/?try')
+ok('没允许后台会再问', wait(lambda: 'RequestIgnoreBatteryOptimizations' in adb('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:300], 15), adb('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:300]); shot('5-battery')
+ok('按允许', tap('Allow') or tap('ALLOW')); time.sleep(2); ok('记住已允许后台', P in adb('dumpsys', 'deviceidle', 'whitelist')); adb('input', 'keyevent', '26'); ok('允许后接着响，锁屏也响', wait(lambda: has('DEMOBODY') > n, 40), notes())
 print('失败：', bad); raise SystemExit(bool(bad))

@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picking;
     private long back;
     private boolean asking;
+    private Runnable later;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -77,7 +78,7 @@ public class MainActivity extends Activity {
             if (t == null) Toast.makeText(this, "链接不对，请跟顾问拿新的", Toast.LENGTH_LONG).show();
             else use(t);
         });
-        findViewById(R.id.test).setOnClickListener(v -> { if (allowed()) test(10); else ask(); });
+        findViewById(R.id.test).setOnClickListener(v -> { if (allowed()) whenAwake(() -> test(10)); else ask(); });
         if (b == null) handle(getIntent()); else openMine();
     }
 
@@ -89,6 +90,7 @@ public class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         if (asking && allowed()) { asking = false; granted(); }
+        if (later != null) { Runnable r = later; later = null; r.run(); web.evaluateJavascript("window.bellNow&&bellNow()", null); }
         Reminders.applySaved(this);
         SyncWorker.start(this);
         if (Store.token(this).isEmpty() && web.getVisibility() != View.VISIBLE) panel("请打开您的专属链接", false);
@@ -119,6 +121,7 @@ public class MainActivity extends Activity {
         if (t.isEmpty()) { panel("请打开您的专属链接", false); return; }
         load(BuildConfig.BASE + "/?app=" + System.currentTimeMillis() + "#k=" + t);
         if (!allowed() && !Store.p(this).getBoolean("asked", false)) ask();
+        else if (allowed() && !awake() && !Store.p(this).getBoolean("battery", false)) granted(); // 旧手机一开始就允许通知，这里才会问后台
     }
 
     private void load(String u) { start.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(u); }
@@ -132,6 +135,18 @@ public class MainActivity extends Activity {
     }
 
     private boolean allowed() { return NotificationManagerCompat.from(this).areNotificationsEnabled(); }
+
+    /** 手机准不准 App 在背景运行；不准的话，有些手机一锁屏就不响 */
+    private boolean awake() { return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
+
+    @SuppressLint("BatteryLife")
+    private boolean askBattery() {
+        Store.p(this).edit().putBoolean("battery", true).apply();
+        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); return true; } catch (Exception e) { return false; }
+    }
+
+    /** 还没允许后台运行就先问，回来再做 */
+    private void whenAwake(Runnable r) { if (!awake() && askBattery()) later = r; else r.run(); }
 
     private void test(int sec) {
         long at = System.currentTimeMillis() + sec * 1000L;
@@ -156,15 +171,11 @@ public class MainActivity extends Activity {
     }
 
     /** 允许通知后：请手机不要在背景关掉 App（只问一次） */
-    @SuppressLint("BatteryLife")
     private void granted() {
         Reminders.applySaved(this);
         SyncWorker.start(this);
         web.evaluateJavascript("window.bellNow&&bellNow()", null);
-        PowerManager pm = getSystemService(PowerManager.class);
-        if (pm.isIgnoringBatteryOptimizations(getPackageName()) || Store.p(this).getBoolean("battery", false)) return;
-        Store.p(this).edit().putBoolean("battery", true).apply();
-        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+        if (!awake() && !Store.p(this).getBoolean("battery", false)) askBattery();
     }
 
     @Override
@@ -195,15 +206,16 @@ public class MainActivity extends Activity {
 
     /** 网页叫得到的只有这几个 */
     private class Js {
-        @JavascriptInterface public String status() { return "{\"ok\":" + allowed() + "}"; }
+        @JavascriptInterface public String status() { return "{\"ok\":" + allowed() + ",\"battery\":" + awake() + "}"; }
+        @JavascriptInterface public void askBattery() { runOnUiThread(() -> whenAwake(() -> { })); }
         @JavascriptInterface public void ask() { runOnUiThread(MainActivity.this::ask); }
         /** 测试版：用真的文字响一次 */
         @JavascriptInterface public void demo(int sec, String title, String body) {
             Store.put(MainActivity.this, "demoT", cut(title, 60));
             Store.put(MainActivity.this, "demoB", cut(body, 300));
-            Reminders.alarm(MainActivity.this, Reminders.DEMO, System.currentTimeMillis() + Math.max(5, Math.min(60, sec)) * 1000L);
+            runOnUiThread(() -> whenAwake(() -> Reminders.alarm(MainActivity.this, Reminders.DEMO, System.currentTimeMillis() + Math.max(5, Math.min(60, sec)) * 1000L)));
         }
         private String cut(String s, int n) { return s == null ? "" : s.substring(0, Math.min(n, s.length())); }
-        @JavascriptInterface public void test(int sec) { runOnUiThread(() -> MainActivity.this.test(Math.max(5, Math.min(60, sec)))); }
+        @JavascriptInterface public void test(int sec) { runOnUiThread(() -> whenAwake(() -> MainActivity.this.test(Math.max(5, Math.min(60, sec))))); }
     }
 }
