@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
             if (t == null) Toast.makeText(this, "链接不对，请跟顾问拿新的", Toast.LENGTH_LONG).show();
             else use(t);
         });
+        findViewById(R.id.blank).setOnClickListener(v -> load(BuildConfig.BASE + "/?try"));
         findViewById(R.id.test).setOnClickListener(v -> { if (allowed()) whenAwake(() -> test(60)); else ask(); });
         if (b == null) handle(getIntent()); else openMine();
     }
