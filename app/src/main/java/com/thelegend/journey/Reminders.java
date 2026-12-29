@@ -23,7 +23,7 @@ import org.json.JSONObject;
 
 /** 提醒存在手机里，用手机自己的闹钟响：锁屏、没有网络也会响 */
 final class Reminders {
-    static final String CHANNEL = "reminders", TEST = "test";
+    static final String CHANNEL = "reminders", TEST = "test", DEMO = "demo";
     private static PowerManager.WakeLock light;
 
     private static PendingIntent pi(Context c, String key) {
@@ -72,6 +72,7 @@ final class Reminders {
             show(c, key, "温馨提醒🥰", "测试成功，" + (late < 5 ? "准时响" : "手机迟了 " + late + " 秒才响"));
             return;
         }
+        if (key.equals(DEMO)) { show(c, key, Store.get(c, "demoT"), Store.get(c, "demoB")); return; }
         Set<String> rung = Store.set(c, "rung");
         if (rung.contains(key)) return;
         try {

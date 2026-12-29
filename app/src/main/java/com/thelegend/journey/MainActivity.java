@@ -194,6 +194,13 @@ public class MainActivity extends Activity {
     private class Js {
         @JavascriptInterface public String status() { return "{\"ok\":" + allowed() + "}"; }
         @JavascriptInterface public void ask() { runOnUiThread(MainActivity.this::ask); }
+        /** 测试版：用真的文字响一次 */
+        @JavascriptInterface public void demo(int sec, String title, String body) {
+            Store.put(MainActivity.this, "demoT", cut(title, 60));
+            Store.put(MainActivity.this, "demoB", cut(body, 300));
+            Reminders.alarm(MainActivity.this, Reminders.DEMO, System.currentTimeMillis() + Math.max(5, Math.min(60, sec)) * 1000L);
+        }
+        private String cut(String s, int n) { return s == null ? "" : s.substring(0, Math.min(n, s.length())); }
         @JavascriptInterface public void test(int sec) { runOnUiThread(() -> MainActivity.this.test(Math.max(5, Math.min(60, sec)))); }
     }
 }

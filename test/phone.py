@@ -8,7 +8,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith('/api/upcoming'):
             seen.append(dict(self.headers)); b = json.dumps({'items': items}).encode(); c = code; t = 'application/json'
-        else: b = b'<meta charset=utf-8><h1>FAKE PAGE</h1><script>document.title=location.hash</script>'; c = 200; t = 'text/html'
+        else: b = b'<meta charset=utf-8><h1>FAKE PAGE</h1><script>document.title=location.hash;if(location.search=='?try')WJApp.demo(8,'DT','DEMOBODY')</script>'; c = 200; t = 'text/html'
         self.send_response(c); self.send_header('content-type', t); self.send_header('content-length', str(len(b))); self.end_headers(); self.wfile.write(b)
 threading.Thread(target=ThreadingHTTPServer(('0.0.0.0', 8899), H).serve_forever, daemon=True).start()
 def adb(*a): return subprocess.run(['adb', 'shell', *a], capture_output=True, text=True).stdout
@@ -48,4 +48,5 @@ adb('input', 'keyevent', '3'); time.sleep(1); adb('am', 'start', '-n', P + '/.Ma
 adb('am', 'force-stop', P); items.append(item('adp', 70000, 'BOOT')); adb('am', 'start', '-W', '-n', P + '/.MainActivity'); time.sleep(6); ok('记住自己的单', len([s for s in seen if s.get('Authorization') == 'Bearer ' + T]) > 3)
 ok('闹钟在手机里', len(re.findall(r'com\.thelegend\.journey\.RING', adb('dumpsys', 'alarm'))) >= 2)
 code = 401; adb('input', 'keyevent', '3'); time.sleep(1); adb('am', 'start', '-n', P + '/.MainActivity'); time.sleep(8); adb('input', 'keyevent', '3'); time.sleep(70); ok('换了链接就不再响', not has('BOOT'), notes())
+adb('am', 'start', '-n', P + '/.MainActivity', '-a', 'android.intent.action.VIEW', '-d', 'http://10.0.2.2:8899/?try'); time.sleep(3); adb('input', 'keyevent', '26'); ok('测试版的真文字，锁屏也响', wait(lambda: has('DEMOBODY'), 40), notes())
 print('失败：', bad); raise SystemExit(bool(bad))
