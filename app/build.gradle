@@ -1,0 +1,29 @@
+plugins { id "com.android.application" }
+
+// 签名钥匙只从环境变量拿（GitHub Actions secret），不放进这里
+def keyFile = System.getenv("WJ_KEY_FILE"), keyPass = System.getenv("WJ_KEY_PASS")
+
+android {
+    namespace "com.thelegend.journey"
+    compileSdk 36
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId "com.thelegend.journey"
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        buildConfigField "String", "BASE", '"https://wedding-journey.dingdong-family.workers.dev"'
+    }
+    signingConfigs {
+        if (keyFile) release { storeFile file(keyFile); storeType "pkcs12"; storePassword keyPass; keyAlias "journey"; keyPassword keyPass }
+    }
+    buildTypes {
+        release { minifyEnabled false; if (keyFile) signingConfig signingConfigs.release }
+        // 自动测试用：连去测试机里的假服务器
+        debug { buildConfigField "String", "BASE", '"http://10.0.2.2:8899"' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation "androidx.work:work-runtime:2.10.5"; implementation "androidx.core:core:1.16.0" }
