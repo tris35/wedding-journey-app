@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private long back;
     private boolean asking;
     private Runnable later;
+    private boolean front;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -89,6 +90,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        front = true;
+        web.postDelayed(this::report, 1500);
         if (asking && allowed()) { asking = false; granted(); }
         if (later != null) { Runnable r = later; later = null; r.run(); web.evaluateJavascript("window.bellNow&&bellNow()", null); }
         Reminders.applySaved(this);
@@ -97,7 +100,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { web.onPause(); super.onPause(); }
+    protected void onPause() { front = false; web.onPause(); super.onPause(); }
 
     static String token(String s) { Matcher m = TOK.matcher(s == null ? "" : s); return m.find() ? m.group(1) : null; }
 
@@ -148,10 +151,18 @@ public class MainActivity extends Activity {
     /** 还没允许后台运行就先问，回来再做 */
     private void whenAwake(Runnable r) { if (!awake() && askBattery()) later = r; else r.run(); }
 
+    private void ringAt(String key, long at) {
+        Report.begin(this, at);
+        Reminders.alarm(this, key, at);
+        web.postDelayed(this::report, at - System.currentTimeMillis() + 3000);
+    }
+
+    /** 人回到 App 才显示测试结果 */
+    private void report() { if (front) Report.show(this); }
+
     private void test(int sec) {
         long at = System.currentTimeMillis() + sec * 1000L;
-        Store.p(this).edit().putLong("testAt", at).apply();
-        Reminders.alarm(this, Reminders.TEST, at);
+        ringAt(Reminders.TEST, at);
         Toast.makeText(this, sec + " 秒后会响，可以先锁屏", Toast.LENGTH_LONG).show();
     }
 
@@ -213,7 +224,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void demo(int sec, String title, String body) {
             Store.put(MainActivity.this, "demoT", cut(title, 60));
             Store.put(MainActivity.this, "demoB", cut(body, 300));
-            runOnUiThread(() -> whenAwake(() -> Reminders.alarm(MainActivity.this, Reminders.DEMO, System.currentTimeMillis() + Math.max(5, Math.min(60, sec)) * 1000L)));
+            runOnUiThread(() -> whenAwake(() -> ringAt(Reminders.DEMO, System.currentTimeMillis() + Math.max(5, Math.min(60, sec)) * 1000L)));
         }
         private String cut(String s, int n) { return s == null ? "" : s.substring(0, Math.min(n, s.length())); }
         @JavascriptInterface public void test(int sec) { runOnUiThread(() -> whenAwake(() -> MainActivity.this.test(Math.max(5, Math.min(60, sec))))); }

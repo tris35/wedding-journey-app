@@ -27,13 +27,16 @@ final class Reminders {
     private static PowerManager.WakeLock light;
 
     private static PendingIntent pi(Context c, String key) {
-        Intent i = new Intent(c, ReminderReceiver.class).setAction("com.thelegend.journey.RING").setData(Uri.fromParts("wj", key, null)).putExtra("key", key);
+        Intent i = new Intent(c, ReminderReceiver.class).setAction("com.thelegend.journey.RING").setData(Uri.fromParts("wj", key, null)).putExtra("key", key).addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static void alarm(Context c, String key, long at) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, key));
+        boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+        // 24 小时内要响的，用跟起床闹钟同一级的，手机省电也不会挡（上面会有小闹钟图标）
+        if (exact && at - System.currentTimeMillis() < 86400000L) am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)), pi(c, key));
+        else if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, key));
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, key));
     }
 
@@ -68,11 +71,12 @@ final class Reminders {
     /** 每个提醒只响一次；名单里已经没有的不响 */
     static synchronized void ring(Context c, String key) {
         if (key.equals(TEST)) {
-            long late = Math.max(0, (System.currentTimeMillis() - Store.p(c).getLong("testAt", System.currentTimeMillis())) / 1000);
+            long late = Report.late(c);
+            Report.rang(c);
             show(c, key, "温馨提醒🥰", "测试成功，" + (late < 5 ? "准时响" : "手机迟了 " + late + " 秒才响"));
             return;
         }
-        if (key.equals(DEMO)) { show(c, key, Store.get(c, "demoT"), Store.get(c, "demoB")); return; }
+        if (key.equals(DEMO)) { Report.rang(c); show(c, key, Store.get(c, "demoT"), Store.get(c, "demoB")); return; }
         Set<String> rung = Store.set(c, "rung");
         if (rung.contains(key)) return;
         try {
