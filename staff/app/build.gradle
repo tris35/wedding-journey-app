@@ -14,6 +14,8 @@ android {
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
         versionName "0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         buildConfigField "String", "SOURCE", '"works.jubilee.timetree"'
+        buildConfigField "String", "BASE", '"https://wedding-journey.dingdong-family.workers.dev"'
+        manifestPlaceholders = [http: "false"]
     }
     signingConfigs {
         if (keyFile) release { storeFile file(keyFile); storeType "pkcs12"; storePassword keyPass; keyAlias "journey"; keyPassword keyPass }
@@ -21,7 +23,11 @@ android {
     buildTypes {
         release { minifyEnabled false; if (keyFile) signingConfig signingConfigs.release }
         // 自动测试：用测试机的 shell 假装 TimeTree 发通知
-        debug { buildConfigField "String", "SOURCE", '"com.android.shell"' }
+        debug {
+            buildConfigField "String", "SOURCE", '"com.android.shell"'
+            buildConfigField "String", "BASE", '"http://10.0.2.2:8799"'
+            manifestPlaceholders = [http: "true"]
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

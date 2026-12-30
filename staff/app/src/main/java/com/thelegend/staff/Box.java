@@ -14,6 +14,18 @@ final class Box {
         try { return new JSONArray(p(c).getString("list", "[]")); } catch (JSONException e) { return new JSONArray(); }
     }
 
+    static String get(Context c, String k) { return p(c).getString(k, ""); }
+    static synchronized void put(Context c, String k, String v) { p(c).edit().putString(k, v).commit(); }
+
+    /** 记下这一条的上传结果 */
+    static synchronized void mark(Context c, String text, String st) {
+        try {
+            JSONArray l = all(c);
+            for (int i = 0; i < l.length(); i++) if (l.getJSONObject(i).getString("s").equals(text)) l.getJSONObject(i).put("st", st);
+            p(c).edit().putString("list", l.toString()).commit();
+        } catch (JSONException ignored) { }
+    }
+
     /** 同一个通知、同样的字只存一次 */
     static synchronized boolean add(Context c, String key, String text, long t) {
         try {

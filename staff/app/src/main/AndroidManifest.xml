@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 没有上网权限：读到的通知只留在这台手机 -->
+<!-- 测试时只上传单号 9999 的 TimeTree 通知；其他的只留在这台手机 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <queries><package android:name="works.jubilee.timetree" /></queries>
-    <application android:allowBackup="false" android:icon="@drawable/ic_app" android:label="婚纱旅程 员工" android:theme="@style/App" tools:ignore="HardcodedText">
+    <application android:allowBackup="false" android:usesCleartextTraffic="${http}" android:icon="@drawable/ic_app" android:label="婚纱旅程 员工" android:theme="@style/App" tools:ignore="HardcodedText">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".Send" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".Listener" android:exported="false" android:label="婚纱旅程 员工" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>

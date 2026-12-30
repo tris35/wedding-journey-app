@@ -1,6 +1,7 @@
 package com.thelegend.staff;
 
 import android.app.Notification;
+import android.content.ComponentName;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
@@ -28,7 +29,12 @@ public class Listener extends NotificationListenerService {
         if (s.isEmpty() || !Box.add(this, n.getKey(), s, n.getPostTime())) return;
         Runnable r = onNew;
         if (r != null) r.run();
+        Send.go(this);
     }
+
+    /** 手机把它停掉时，请手机再开回来 */
+    @Override
+    public void onListenerDisconnected() { requestRebind(new ComponentName(this, Listener.class)); }
 
     private static String text(Bundle b) {
         Set<String> out = new LinkedHashSet<>();

@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
         Listener.onNew = () -> runOnUiThread(this::draw);
         if (allowed()) NotificationListenerService.requestRebind(new ComponentName(this, Listener.class));
         draw();
+        Send.go(this);
     }
 
     @Override
@@ -66,9 +67,10 @@ public class MainActivity extends Activity {
 
     private void draw() {
         box.removeAllViews();
-        text(box, "TimeTree 通知", 28, INK, true);
+        text(box, "TimeTree 手机", 28, INK, true);
+        if (!"1".equals(Box.get(this, "agree"))) { ask(); return; }
         if (!allowed()) {
-            text(box, "先允许这个 App 读通知。它只看 TimeTree 的，也没有上网权限。", 16, SOFT, false);
+            text(box, "先允许这个 App 读通知。它只看 TimeTree 的。", 16, SOFT, false);
             button("去允许", true, v -> open(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
             if (Build.VERSION.SDK_INT >= 33) {
                 text(box, "如果按不到「婚纱旅程 员工」：打开 App 信息，按右上角 ⋮，选「允许受限制的设置」，再回来按「去允许」。", 15, SOFT, false);
@@ -77,10 +79,33 @@ public class MainActivity extends Activity {
             return;
         }
         if (!timetree() && !BuildConfig.DEBUG) text(box, "这台手机没有装 TimeTree", 16, RED, true);
+        if (Send.linked(this)) text(box, "✅ 已连接", 20, GREEN, true); else pair();
         JSONArray l = Box.all(this);
-        if (l.length() == 0) { text(box, "已经开好。等 TimeTree 有新通知，就会出现在这里。", 16, SOFT, false); return; }
-        button("复制全部，贴给 Claude 看", true, v -> copy(l));
+        if (l.length() == 0) { text(box, "等 TimeTree 有新通知，就会出现在这里。", 16, SOFT, false); return; }
+        button("复制全部", false, v -> copy(l));
         for (int i = 0; i < l.length(); i++) try { card(l.getJSONObject(i)); } catch (JSONException ignored) { }
+    }
+
+    /** 先讲清楚读什么、传什么，同意了才继续 */
+    private void ask() {
+        text(box, "这个 App 会读这台手机的 TimeTree 通知：标题（单号、事项、顾客名字）、日期和时间。", 17, INK, false);
+        text(box, "同意后，会用加密连线传去公司的「婚纱旅程」网站，用来自动填日期和提醒顾客。公司员工看得到。", 17, INK, false);
+        text(box, "现在是测试：只传单号 9999。其他 TimeTree 通知只留在这台手机。别的 App 的通知一律不看。", 17, RED, true);
+        button("同意", true, v -> { Box.put(this, "agree", "1"); draw(); });
+        button("拒绝", false, v -> finish());
+    }
+
+    private void pair() {
+        text(box, "输入 6 位号码", 18, INK, true);
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+        e.setTextSize(30); e.setGravity(Gravity.CENTER); e.setTextColor(ORANGE); e.setContentDescription("6 位号码");
+        box.addView(e, new LinearLayout.LayoutParams(-1, dp(72)));
+        button("连接", true, v -> {
+            v.setEnabled(false);
+            Send.join(this, e.getText().toString().trim(), err -> runOnUiThread(() -> { v.setEnabled(true); if (err.isEmpty()) draw(); else Toast.makeText(this, err, Toast.LENGTH_LONG).show(); }));
+        });
     }
 
     private void card(JSONObject x) throws JSONException {
@@ -99,6 +124,9 @@ public class MainActivity extends Activity {
             text(c, p.ready() ? "认到了" : "还缺资料", 15, p.ready() ? GREEN : RED, true);
             row(c, "单号", p.no); row(c, "事项", p.step); row(c, "日期", p.date); row(c, "时间", p.time);
         }
+        String st = x.optString("st"); // 上传的结果
+        String say = !st.isEmpty() ? (st.equals("ok") ? "✅ 已填好" : st.equals("name") ? "⚠️ 名字不一样，去「要处理」" : st.equals("none") ? "⚠️ 没有这位顾客，去「要处理」" : st.equals("time") ? "⚠️ 没有日期或时间" : st.equals("step") ? "⚠️ 认不到事项" : "⚠️ 传不到") : !Send.mine(p) ? "测试时不上传" : Send.linked(this) ? "等着上传" : "";
+        if (!say.isEmpty()) text(c, say, 16, st.equals("ok") ? GREEN : st.isEmpty() ? SOFT : RED, true);
         text(c, "原文\n" + s, 14, SOFT, false);
     }
 

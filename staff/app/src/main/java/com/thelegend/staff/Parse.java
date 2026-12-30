@@ -27,7 +27,7 @@ final class Parse {
             String pre = m.group(1) == null ? "" : m.group(1).trim().toUpperCase();
             int n = Integer.parseInt(m.group(2));
             if (pre.isEmpty() && n >= 2024 && n <= 2035) continue; // 年份
-            p.no = (pre.isEmpty() ? "TL" : pre) + m.group(2);
+            p.no = pre + m.group(2); // 没写 TL / WM 就照原本的，不猜
             break;
         }
         p.inside = INSIDE.matcher(s).find();
