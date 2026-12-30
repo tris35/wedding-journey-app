@@ -1,0 +1,27 @@
+plugins { id "com.android.application" }
+
+// 跟顾客 App 用同一把签名钥匙（Actions secret），不放进代码
+def keyFile = System.getenv("WJ_KEY_FILE"), keyPass = System.getenv("WJ_KEY_PASS")
+
+android {
+    namespace "com.thelegend.staff"
+    compileSdk 36
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId "com.thelegend.staff"
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        buildConfigField "String", "SOURCE", '"works.jubilee.timetree"'
+    }
+    signingConfigs {
+        if (keyFile) release { storeFile file(keyFile); storeType "pkcs12"; storePassword keyPass; keyAlias "journey"; keyPassword keyPass }
+    }
+    buildTypes {
+        release { minifyEnabled false; if (keyFile) signingConfig signingConfigs.release }
+        // 自动测试：用测试机的 shell 假装 TimeTree 发通知
+        debug { buildConfigField "String", "SOURCE", '"com.android.shell"' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
