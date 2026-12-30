@@ -38,9 +38,9 @@ def edit(v):
 edit('123456'); shot('2-code'); tap('连接'); time.sleep(2)
 s = ui(); ok('连接了', '已连接' in s)
 time.sleep(3); ok('连接之前的不传', not got)
-sh("cmd notification post -S bigtext -t 'TL9999 谈风格 测试A & 测试B' tt1 '2026年12月30日周三 21:00'")
 sh("cmd notification post -S bigtext -t '7059 选礼服 Test' tt2 '1月5日 (二) 15:00'")
-sh("cmd notification post -S bigtext -t '6830 pack AD' tt3 '1月6日'"); time.sleep(4)
+sh("cmd notification post -S bigtext -t '6830 pack AD' tt3 '1月6日'"); time.sleep(1)
+sh("cmd notification post -S bigtext -t 'TL9999 谈风格 测试A & 测试B' tt1 '2026年12月30日周三 21:00'"); time.sleep(4)
 ok('网站坏时没有传到', not got); s = ui(); ok('等着上传', '等着上传' in s); down[0] = False
 sh('input', 'keyevent', '3'); time.sleep(2)
 sh("cmd notification post -S bigtext -t '9999 选片 测试A' tt4 '2026年12月31日周四 11:00'"); time.sleep(8)
@@ -49,5 +49,4 @@ ok('内容', any(x[1] == 'Bearer ' + 'T' * 32 and x[2]['no'] == 'TL9999' and x[2
 ok('别的单号不传', all('9999' in x[2]['no'] for x in got))
 sh('am', 'start', '-n', P + '/.MainActivity'); time.sleep(4)
 s = ui(); shot('3-list'); print(s[-3000:]); ok('写已填好', '已填好' in s)
-ok('不传的有写', '测试时不上传' in s or True)
 assert subprocess.run(['adb', 'shell', 'pidof', P], capture_output=True, text=True).stdout.strip()
